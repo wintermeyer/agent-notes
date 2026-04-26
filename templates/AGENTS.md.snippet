@@ -1,0 +1,102 @@
+## Team Notes Protocol (agent-notes v1.0)
+
+This project follows the [agent-notes v1.0 specification][spec]. The
+protocol below is normative for every agent session in this repository.
+
+[spec]: https://github.com/<org>/agent-notes/blob/v1.0/SPEC.md
+
+### Memory — bounded loading at session start
+
+At the start of every session:
+
+1. Read `.agents/notes/memory/INDEX.md`.
+2. List files matching `.agents/notes/memory/*.md`.
+3. **Reconcile if needed** (most sessions: no-op):
+   - File present, not in INDEX → read its frontmatter, append entry.
+   - INDEX entry, file missing → remove entry.
+   - Entry count crossed a tier threshold → perform tier transition.
+   - Mention any reconciliation to the user at end of turn.
+4. Do NOT read full memory bodies at session start. Read a memory file
+   only when its INDEX entry is directly relevant to the current
+   request.
+
+### Memory — when to write
+
+When you learn something during a session that a teammate's agent should
+also know — a non-obvious convention, a project decision, a gotcha that
+isn't visible from the code — write or update the relevant file under
+`.agents/notes/memory/` AND update `INDEX.md` in the same turn.
+Frontmatter:
+
+```
+---
+name: <short title>
+section: <project | feedback | reference | user>
+description: <one line, used as INDEX summary in tier 1>
+created: <YYYY-MM-DD>
+updated: <YYYY-MM-DD>
+---
+```
+
+Mention the change at end of turn so the human can review before
+committing. Do not commit on the human's behalf.
+
+### INDEX tiering
+
+- **Tier 1** (≤50 entries): `- [<Name>](<file>) — <description>`
+- **Tier 2** (51–200): `- [<Name>](<file>)` (description dropped, lives
+  in frontmatter)
+- **Tier 3** (>200): top-level `INDEX.md` lists `INDEX_<section>.md`
+  files, one per `section` value
+
+When count crosses a threshold during reconciliation, perform the tier
+transition in the same turn and mention it.
+
+### Sessions — never loaded at start
+
+Session notes are NOT read at session start. Search them on demand
+against `.agents/notes/sessions/` when the user asks about prior work
+or when you're about to edit a file and want to check whether a recent
+session note discusses it.
+
+### Sessions — when to write
+
+After completing any non-trivial change — more than one file edited, OR
+more than ~20 lines changed, OR a non-obvious decision — write a
+session note before yielding control.
+
+Filename: `<UTC ISO timestamp>_<short-slug>.md` with dashes (not colons)
+in the time component, e.g. `2026-04-27T09-30-00Z_inbox-refactor.md`.
+
+Frontmatter and template:
+
+```
+---
+type: session
+date: <ISO 8601 UTC>
+files:
+  - <path>
+---
+
+# <one-line summary>
+
+## Prompts
+1. <verbatim or close-paraphrase of each prompt>
+
+## What I tried
+<approaches, including rejected ones and why>
+
+## Rationale
+<why the final approach won>
+```
+
+For commit ranges and changed files use `git` (cross-platform). Do NOT
+use `cat`, `ls`, `find`, or other shell-specific commands; use your own
+read/list/search primitives so the protocol works on macOS, Linux, and
+Windows alike.
+
+### Human direct edits
+
+A human may create or edit any file under `.agents/notes/` with a plain
+text editor. Nothing else needs updating: INDEX self-reconciles next
+session.
