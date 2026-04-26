@@ -18,6 +18,40 @@ It also keeps an audit trail of agent-driven changes (which prompts
 produced this diff? what did the AI try first? why did it land here?),
 visible to every reviewer in the PR.
 
+## "Wait — isn't this what my CLAUDE.md does?"
+
+It's the first question everyone asks. Short answer: CLAUDE.md is a
+great start, and agent-notes builds on it — it doesn't replace it.
+
+**CLAUDE.md** (and its cross-tool sibling **AGENTS.md**) tells your AI
+*what to do*: project conventions, do's and don'ts. Your AI reads the
+whole file at the start of every session.
+
+**agent-notes** adds three things CLAUDE.md alone doesn't give you:
+
+1. **An audit trail of what the AI actually did.** Session notes record
+   the prompts you used, what the AI tried, and what it rejected —
+   visible in PR review alongside the diff. Your reviewer reads both.
+   CLAUDE.md is forward-looking ("how to behave"); session notes are
+   backward-looking ("what just happened, and why").
+
+2. **Memory that doesn't bloat.** A long CLAUDE.md is loaded in full
+   every session. agent-notes splits memory into one short file per
+   topic with a small index. Only the index loads at session start;
+   topic bodies load on demand. Your team can accumulate fifty memory
+   notes and the session-start cost barely moves.
+
+3. **Cross-tool support.** Claude Code reads `CLAUDE.md`; OpenCode and
+   others read `AGENTS.md`. agent-notes lives in `AGENTS.md` (with a
+   one-line `CLAUDE.md` shim that just says `@AGENTS.md`), so every
+   agent on your project sees the same protocol — no duplication, no
+   drift.
+
+So: keep your CLAUDE.md. agent-notes adds a structured memory catalog
+and a session log alongside it. If you already have project rules in
+CLAUDE.md today, the installer leaves them in place and just adds the
+new pieces.
+
 ## What you get
 
 - **For you**: your AI knows your project's conventions on the first
