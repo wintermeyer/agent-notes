@@ -1,68 +1,70 @@
 # agent-notes
 
-**Stop re-teaching your AI the same things. Make team knowledge stick.**
+**A shared brain for your team's AI agents. A paper trail for your
+reviewers. All through `git`.**
 
-When you use Claude Code (or any AGENTS.md-aware agent) on a team
-project, your AI starts every session blank. You re-explain the same
-conventions: *"we use Clerk for auth, not bcrypt"*, *"always use the
-existing `<.input>` component"*, *"tests must hit the real database."*
-Your teammate's AI is just as blank — independently. Knowledge
-evaporates after every session.
+Works with [Claude Code](https://claude.com/claude-code),
+[OpenCode](https://opencode.ai), and any other agent that reads
+`AGENTS.md`.
 
-agent-notes fixes this. It commits a small, agent-maintained knowledge
-base to your repo. Your AI reads it at the start of every session. When
-the AI learns something new, it writes it down — for your future self
-and for your teammates.
+## Why CLAUDE.md is not a good fit for teams
 
-It also keeps an audit trail of agent-driven changes (which prompts
-produced this diff? what did the AI try first? why did it land here?),
-visible to every reviewer in the PR.
+`CLAUDE.md` (and its cross-tool sibling `AGENTS.md`) works great for
+one developer. You write the rules; your AI follows them. Done.
 
-## "Wait — isn't this what my CLAUDE.md does?"
+On a team, three things break down:
 
-It's the first question everyone asks. Short answer: CLAUDE.md is a
-great start, and agent-notes builds on it — it doesn't replace it.
+1. **It's a single static document, written from one perspective.**
+   When Alice teaches her Claude about the auth gotcha during a
+   session, that knowledge lives in Alice's head until she opens a PR
+   to edit `CLAUDE.md` by hand. Bob's Claude is still blank on the
+   topic. Knowledge concentrates in whoever maintains `CLAUDE.md`
+   instead of accumulating from everyone's sessions.
 
-**CLAUDE.md** (and its cross-tool sibling **AGENTS.md**) tells your AI
-*what to do*: project conventions, do's and don'ts. Your AI reads the
-whole file at the start of every session.
+2. **It tells the AI what to do, but never records what the AI did.**
+   When Bob's Claude refactors the billing module, the diff lands in
+   a PR — but reviewers can't see what Bob actually asked, what
+   Claude tried first, or why Claude landed where it did. The "why"
+   evaporates the moment the session ends.
 
-**agent-notes** adds three things CLAUDE.md alone doesn't give you:
+3. **It grows linearly and is loaded in full every session.** A 50 KB
+   `CLAUDE.md` burns 50 KB on every turn, even if 90 % of it is
+   irrelevant to the current task. As your team accumulates
+   conventions, the cost compounds and the file becomes harder to
+   skim.
 
-1. **An audit trail of what the AI actually did.** Session notes record
-   the prompts you used, what the AI tried, and what it rejected —
-   visible in PR review alongside the diff. Your reviewer reads both.
-   CLAUDE.md is forward-looking ("how to behave"); session notes are
-   backward-looking ("what just happened, and why").
+`CLAUDE.md` is a single-developer tool. Teams need something different.
 
-2. **Memory that doesn't bloat.** A long CLAUDE.md is loaded in full
-   every session. agent-notes splits memory into one short file per
-   topic with a small index. Only the index loads at session start;
-   topic bodies load on demand. Your team can accumulate fifty memory
-   notes and the session-start cost barely moves.
+## A pattern teams already know: migrations
 
-3. **Cross-tool support.** Claude Code reads `CLAUDE.md`; OpenCode and
-   others read `AGENTS.md`. agent-notes lives in `AGENTS.md` (with a
-   one-line `CLAUDE.md` shim that just says `@AGENTS.md`), so every
-   agent on your project sees the same protocol — no duplication, no
-   drift.
+Rails developers have been here before — with database schemas. When
+several people work on the same schema, no single person "owns"
+`schema.rb`. Each contributes small, versioned, reviewable, ordered
+deltas: `db/migrate/20260426120000_add_users.rb`. Anyone pulls the
+latest, applies the migrations, and ends up with the same schema as
+everyone else. The schema is assembled, decentralized, from many small
+contributions over time.
 
-So: keep your CLAUDE.md. agent-notes adds a structured memory catalog
-and a session log alongside it. If you already have project rules in
-CLAUDE.md today, the installer leaves them in place and just adds the
-new pieces.
+agent-notes brings that pattern to your team's AI knowledge:
 
-## What you get
+- **Memory notes** are small, versioned, reviewable contributions to
+  the team's shared AI brain. One file per topic. Anyone — or
+  anyone's AI — adds them when they learn something worth keeping.
+- **Session notes** are small, versioned, reviewable contributions to
+  the team's audit trail. One file per substantial AI session.
+  Written by the AI itself before it yields control.
+- Both ship through `git`. There is no `migrate` command — the AI
+  reconciles its catalog automatically at the next session, and **git
+  is the apply step**.
 
-- **For you**: your AI knows your project's conventions on the first
-  turn. No more *"by the way, we don't use HTTPoison"* every session.
-- **For your team**: project knowledge lives in `git`, not in someone's
-  local AI memory. New hires inherit it.
-- **For reviewers**: session notes show prompts and rationale alongside
-  the diff. You see not just *what* changed but *what the agent tried*
-  and *why*.
+The mechanism is a deliberate echo of Rails migrations: timestamped,
+reviewable in PRs, owned by no single person, picked up by everyone
+on `git pull`. What we deliberately *dropped* from the analogy was
+the apply ledger and `up`/`down` blocks — a teammate without an AI
+agent must be able to edit a memory file by hand and have it Just
+Work. The filesystem is the source of truth.
 
-## What it looks like
+## What contributions look like
 
 A **memory note** captures a long-lived team convention. It lives at
 `.agents/notes/memory/auth_provider.md`:
@@ -132,77 +134,85 @@ Your AI fetches `INSTALL.md` and follows the steps:
 - Creates `.agents/notes/memory/` and `.agents/notes/sessions/`
 - Seeds an empty `INDEX.md`
 
-Review the diff, commit. Done.
-
-From the next session onward, the protocol is in effect. No commands to
+Review the diff, commit. From the next session onward, the protocol
+is in effect on every teammate's machine that pulls. No commands to
 memorize. No tools to install. No CI step.
 
-## How it stays small
+## How it stays small even as the team brain grows
 
-Token cost at session start is **constant in your note count**:
+This is the third gap `CLAUDE.md` leaves: even a perfectly-organized
+`CLAUDE.md` grows linearly and reloads in full every session.
+agent-notes is bounded:
 
-- Only `INDEX.md` is read at the start of a session (one short line per
-  memory note).
+- Only `INDEX.md` is read at session start (one short line per memory
+  note).
 - Memory bodies load on demand when their topic is relevant to the
   current task.
-- Session notes never auto-load — your AI searches them only when
-  needed (e.g., *"have we touched this file before?"*).
-- `INDEX.md` itself auto-tiers as it grows: full descriptions up to 50
-  entries → slug-only up to 200 → split into sections beyond that.
+- Session notes never auto-load — the AI searches them only when
+  needed (e.g. *"have we touched this file before?"*).
+- `INDEX.md` itself auto-tiers as it grows: full descriptions up to
+  50 entries → slug-only up to 200 → split into per-section indexes
+  beyond that. The AI performs the transition; the human never picks
+  a tier.
 
 ## How it stays cross-tool
 
-The protocol lives in `AGENTS.md`, which is becoming the cross-tool
-standard. Works today with:
+The protocol lives in `AGENTS.md`, the cross-tool standard. Today:
 
 - **Claude Code** — via a one-line `CLAUDE.md` that does `@AGENTS.md`
 - **OpenCode** — native `AGENTS.md` support
 
 Generic verbs throughout (read / write / list / search) — no
-tool-specific primitives appear in the protocol, so any AGENTS.md-aware
-agent can follow it.
+tool-specific primitives appear in the protocol, so any
+`AGENTS.md`-aware agent can follow it on any operating system.
 
 ## How humans stay in control
 
 You can edit any file under `.agents/notes/` by hand at any time. The
 AI reconciles `INDEX.md` automatically the next session. There is no
-ledger to update, no skill to invoke, no tool to install. **The
-filesystem is the source of truth; INDEX is just a cached catalog.**
+ledger to update, no skill to invoke, no tool to install.
 
-## How it works under the hood
-
-Curious about the design? The full protocol is in [`SPEC.md`](SPEC.md).
-Highlights:
-
-- One small INDEX.md catalog read at session start (cost is bounded).
-- Memory bodies are lazy-loaded.
-- Session notes are search-on-demand only — they can grow indefinitely
-  without slowing anything down.
-- Tier transitions (50 entries, 200 entries) are performed by the AI
-  during routine reconciliation; you never decide which "tier" you're
-  in.
-- Cross-platform: no shell scripts; the one Windows footgun (`:` in
-  filenames) is handled in the timestamp format.
+**The filesystem is the source of truth; INDEX is just a cached
+catalog.** A teammate without an AI agent contributes to the team
+brain the same way a Rails dev would write a migration by hand —
+they edit a file, commit, push.
 
 ## What's in this repo
 
 - [`SPEC.md`](SPEC.md) — the normative protocol (v1.0)
-- [`INSTALL.md`](INSTALL.md) — step-by-step installer (your AI follows
-  this)
+- [`INSTALL.md`](INSTALL.md) — step-by-step installer (your AI
+  follows this)
 - [`templates/`](templates/) — the files the installer creates
 - [`examples/minimal/`](examples/minimal/) — bare layout
 - [`examples/elaborate/`](examples/elaborate/) — realistic populated
   knowledge base
 - [`CHANGELOG.md`](CHANGELOG.md) — semver history
 - [`.agents/notes/`](.agents/notes/) — this repository dogfoods the
-  spec (memory notes capture the design rationale)
+  spec; memory notes capture the design rationale, session notes
+  capture each iteration
 
 ## Versioning
 
-Each project's `AGENTS.md` snippet declares its protocol version in the
-section heading: `## Team Notes Protocol (agent-notes v1.0)`. To
-upgrade to a future v1.x, re-run the installer pointed at the new tag.
-Always pin the installer URL to a tag (`v1.0`), not a branch.
+Each project's `AGENTS.md` snippet declares its protocol version in
+the section heading: `## Team Notes Protocol (agent-notes v1.0)`. To
+upgrade to a future v1.x, re-run the installer pointed at the new
+tag. Always pin the installer URL to a tag (`v1.0`), not a branch.
+
+## Background
+
+agent-notes started as the answer to one question: *"what's the
+equivalent of Ruby on Rails migrations, but for knowledge produced by
+AI coding sessions?"* The structural choices — versioned,
+reviewable, timestamped, decentralized files — come directly from
+that lineage.
+
+What we deliberately departed from: there is no apply step, no
+ledger, no `up`/`down`. Those would have made the system fragile to
+hand-edits and would have required a per-tool runtime. The full
+design history is in [`.agents/notes/sessions/`](.agents/notes/sessions/).
+
+Tip of the hat to the Rails community for working out the migration
+pattern over twenty years.
 
 ## License
 
