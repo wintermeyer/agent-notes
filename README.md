@@ -124,7 +124,7 @@ for a realistic, populated knowledge base.
 In your project's terminal, tell your AI:
 
 > Install agent-notes per
-> https://github.com/wintermeyer/agent-notes/blob/v1.0/INSTALL.md
+> https://github.com/wintermeyer/agent-notes/blob/v1.1/INSTALL.md
 
 Your AI fetches `INSTALL.md` and follows the steps:
 
@@ -194,9 +194,13 @@ they edit a file, commit, push.
 ## Versioning
 
 Each project's `AGENTS.md` snippet declares its protocol version in
-the section heading: `## Team Notes Protocol (agent-notes v1.0)`. To
-upgrade to a future v1.x, re-run the installer pointed at the new
-tag. Always pin the installer URL to a tag (`v1.0`), not a branch.
+the section heading: `## Team Notes Protocol (agent-notes v1.1)`. To
+upgrade from an earlier v1.x, re-run the installer pointed at the new
+tag — the installer performs the in-place section replacement
+automatically. Always pin the installer URL to a tag (`v1.1`), not a
+branch.
+
+Current latest: **v1.1** ([changelog](CHANGELOG.md)).
 
 ## Background
 

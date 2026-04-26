@@ -1,4 +1,4 @@
-# agent-notes — Installer (v1.0)
+# agent-notes — Installer (v1.1)
 
 Follow these steps when a user asks you to install agent-notes in their
 project. Use your own read / write / list / fetch primitives — no shell
@@ -19,16 +19,23 @@ the right directory.
 ### 2. AGENTS.md
 
 Fetch the snippet:
-`https://raw.githubusercontent.com/wintermeyer/agent-notes/v1.0/templates/AGENTS.md.snippet`
+`https://raw.githubusercontent.com/wintermeyer/agent-notes/v1.1/templates/AGENTS.md.snippet`
 
 (If installing from a local checkout instead of the network, read
 `templates/AGENTS.md.snippet` from the local agent-notes repo.)
 
-- If `AGENTS.md` exists at the project root: append the snippet,
-  separated by a blank line. Skip this step if the snippet's version
-  heading (`## Team Notes Protocol (agent-notes v1.0)`) is already
-  present anywhere in the file.
-- If `AGENTS.md` does not exist: create it from the snippet.
+Detect the existing protocol section in the project's `AGENTS.md`,
+which will start with one of:
+
+- `## Team Notes Protocol (agent-notes v1.1)` — already current; skip
+  this step (no-op).
+- `## Team Notes Protocol (agent-notes v1.0)` — present from an earlier
+  install; remove the section (from that heading through the next `## `
+  heading at the same level, or end of file) and append the v1.1
+  snippet in its place. Mention the upgrade to the user.
+- No matching heading present and `AGENTS.md` exists → append the
+  snippet, separated by a blank line.
+- `AGENTS.md` does not exist → create it from the snippet.
 
 ### 3. CLAUDE.md
 
@@ -50,7 +57,7 @@ calls — they vary across platforms).
 ### 5. Seed INDEX
 
 If `.agents/notes/memory/INDEX.md` does not exist, create it from
-`templates/INDEX.md.seed` (fetch from the v1.0 tag, or read locally).
+`templates/INDEX.md.seed` (fetch from the v1.1 tag, or read locally).
 
 ### 6. Sessions placeholder
 
@@ -59,9 +66,16 @@ as an empty file so Git tracks the directory.
 
 ### 7. Report
 
-Tell the user exactly which files were created or modified. End with:
+Tell the user exactly which files were created, modified, or upgraded.
+End with one of:
 
-> Installed agent-notes v1.0. Review the changes and commit when ready.
+> Installed agent-notes v1.1. Review the changes and commit when ready.
+
+— or, if the previous install was v1.0:
+
+> Upgraded agent-notes v1.0 → v1.1. The protocol section in AGENTS.md
+> was replaced; existing notes under `.agents/notes/` are unchanged
+> and fully compatible. Review the changes and commit when ready.
 
 Do not stage and do not commit.
 
@@ -70,22 +84,23 @@ Do not stage and do not commit.
 Re-running this installer must be a no-op for any step whose result is
 already present:
 
-- Step 2 detects the snippet's version heading and skips append.
+- Step 2 detects the v1.1 heading and skips append; detects v1.0 and
+  performs an in-place upgrade.
 - Step 3 detects the `@AGENTS.md` line and skips prepend.
 - Steps 4–6 skip if files / directories already exist.
 
 ## Upgrades
 
-To upgrade from v1.0 to a future v1.x: re-run this installer pointed at
-the new tag. The installer detects the existing version heading in
-`AGENTS.md` and performs in-place patching (additions only, since 1.x
-is backward-compatible).
+To upgrade from v1.0 to v1.1: run this installer (it performs the
+in-place section replacement automatically). Existing memory and
+session notes remain valid; v1.1 adds new behavior rules but does not
+change frontmatter or directory layout.
 
-For a 2.x upgrade, follow the dedicated `UPGRADE-2.0.md` document
-(does not exist yet).
+For a hypothetical 2.x upgrade, follow the dedicated `UPGRADE-2.0.md`
+document (does not exist yet).
 
 ## Trust note
 
 Whoever runs the installer is trusting the URL it fetches. Always pin to
-a tagged version (e.g. `v1.0`), not a branch (`main`). Tagged versions
+a tagged version (e.g. `v1.1`), not a branch (`main`). Tagged versions
 are immutable; branches can change.

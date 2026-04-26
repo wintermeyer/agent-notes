@@ -1,11 +1,11 @@
-# agent-notes Specification v1.0
+# agent-notes Specification v1.1
 
 A versioned, cross-tool, cross-platform team knowledge base for projects
 that use AI coding agents (Claude Code, OpenCode, and any other tool that
 reads `AGENTS.md`).
 
 The protocol below is normative. Any agent that follows it implements
-agent-notes v1.0. There is no runtime, no binary, no plugin; the protocol
+agent-notes v1.1. There is no runtime, no binary, no plugin; the protocol
 is enforced by rules placed in the project's `AGENTS.md`.
 
 ## Goals
@@ -49,10 +49,19 @@ At the start of every session:
 
 ### Memory — when to write
 
-When you learn something during a session that a teammate's agent should
-also know — a non-obvious convention, a project decision, a gotcha that
-isn't visible from the code — write or update the relevant file under
-`.agents/notes/memory/` AND update `INDEX.md` in the same turn.
+Write or update a memory note when ANY of these happen:
+
+- The user states a hard rule: *"we don't do X"*, *"always Y"*,
+  *"never Z"*, or otherwise teaches a project convention.
+- You discover a project convention from the code that isn't obvious
+  from any single file (a pattern repeated across modules, a policy
+  enforced via a wrapper, etc.).
+- You make the same explanation twice in two different sessions on this
+  project — that's a signal it belongs in shared memory.
+- A teammate's session note reveals a convention you didn't know about;
+  lift it into a memory note so it's discoverable at session start.
+
+When you write or update, ALSO update `INDEX.md` in the same turn.
 
 Frontmatter required:
 
@@ -72,6 +81,16 @@ same vocabulary.
 
 Mention the change at end of turn so the human can review before
 committing. Do not commit on the human's behalf.
+
+### Memory — keep notes short
+
+Memory notes are read in full when relevant — keep them tight.
+
+If you are about to update a memory note and the result would exceed
+~40 lines, first propose a consolidation: collapse redundant rationale,
+keep one canonical example, archive historical detail under a `## Notes`
+section. **The lead 20 lines are what teammates actually skim — keep
+them sharp.**
 
 ### INDEX tiering — bounded growth
 
@@ -121,23 +140,45 @@ tier transition in the same turn: rewrite `INDEX.md` (and create
 sectioned indexes if entering tier 3). Mention the tier change to the
 human.
 
-### Sessions — never loaded at start
+### Sessions — bounded search on demand
 
-Session notes are NOT read at session start. Search them on demand using
-your tool's pattern-search capability against `.agents/notes/sessions/`
-when:
+Session notes are NOT read at session start. When you need them (see
+write triggers below for when to also *search*), search them in three
+passes (cheapest first):
 
-- The user asks about prior work in this area, OR
+1. **Filename glance** — list files matching
+   `.agents/notes/sessions/*.md`. The timestamp + slug often answers the
+   question on its own; no further read needed.
+2. **Frontmatter scan** — for files whose filename suggests relevance,
+   search (`Grep` / equivalent) for the query against the top of the
+   file: the `files:` block and the `# title` line. Cheap; surfaces
+   relevance without bodies.
+3. **Full read** — only on the 1–3 best matches from step 2.
+
+If a literal search returns zero matches and you believe the topic is
+likely covered, retry with 2–3 variant phrasings or related terms before
+concluding nothing exists. (Synonym fallback — pure-prompt approximation
+of semantic search.)
+
+Search session notes when:
+
+- The user asks about prior work in this area.
 - You're about to edit a file and want to check whether a recent session
-  note discusses that file. Cheap heuristic: search session notes for
-  the file path.
+  note discusses it (cheap heuristic: search session notes for the file
+  path).
+- You're about to make a decision that a session note's *Rationale* may
+  have already documented.
 
 ### Sessions — when to write
 
-After completing any non-trivial change in a session — defined as: more
-than one file edited, OR more than ~20 lines changed, OR a decision that
-wasn't obvious from the code — write a session note before yielding
-control back to the human.
+Write a session note when ANY of these happen:
+
+- You rejected an approach and chose another (record both in *What I tried*).
+- A debugging path took more than two turns to resolve.
+- You read a memory note to make a decision (cite it in *Rationale*).
+- You touched a file that has a prior session note (link to it).
+- More than one file was edited, OR more than ~20 lines changed (the
+  v1.0 fallback rule, kept as a safety net).
 
 Filename: `<UTC ISO timestamp>_<short-slug>.md`, where the timestamp
 uses dashes (not colons) in the time component so Windows accepts the
@@ -170,6 +211,44 @@ Do NOT use `cat`, `ls`, `find`, or other shell-specific commands; use
 your own read / list / search primitives so the protocol works on
 macOS, Linux, and Windows alike.
 
+### Citing prior work
+
+Filenames are stable identifiers — use them.
+
+When a session note's *Rationale* or *What I tried* references prior
+work, link by relative path:
+
+```
+The two-deploy migration pattern (memory:
+[`db_migration_workflow`](../memory/db_migration_workflow.md))
+was followed.
+```
+
+Same for cross-references between session notes:
+
+```
+Continues the refactor started in
+[`2026-04-15T14-22-00Z_extract-billing-context`](2026-04-15T14-22-00Z_extract-billing-context.md).
+```
+
+This makes the audit trail navigable in PR diffs and on github.com.
+
+### Hygiene — what not to commit
+
+Notes are committed to the repo. Some content does not belong:
+
+- API keys, secrets, tokens.
+- Customer or user names that are not already public.
+- Full stack traces with local-machine paths.
+- Ephemeral debugging IDs (request IDs, session IDs from local testing).
+- Personally identifying information beyond what already lives in the
+  codebase.
+
+If any of these would appear in a session note's *Prompts*, *What I
+tried*, or *Rationale*, redact before writing. The repo is the source
+of truth — once committed, even a `git revert` leaves the content in
+history.
+
 ### Human direct edits
 
 A human may create or edit any file under `.agents/notes/` with a plain
@@ -185,15 +264,32 @@ run any tool**. The agent self-heals.
 
 The spec follows semver:
 
-- **Patch** (1.0 → 1.0.1): typo fixes, clarifications. No behavioral
+- **Patch** (1.1 → 1.1.1): typo fixes, clarifications. No behavioral
   change.
-- **Minor** (1.0 → 1.1): backward-compatible additions. Old projects
+- **Minor** (1.1 → 1.2): backward-compatible additions. Old projects
   continue to work without changes.
-- **Major** (1.0 → 2.0): breaking changes. Migration document required.
+- **Major** (1.x → 2.0): breaking changes. Migration document required.
 
 Each project's `AGENTS.md` snippet declares its version in the section
-heading: `## Team Notes Protocol (agent-notes v1.0)`. Agents and
+heading: `## Team Notes Protocol (agent-notes v1.1)`. Agents and
 installers detect the version from this heading.
+
+### Changes from v1.0
+
+All v1.0 installations continue to work unchanged. v1.1 adds:
+
+- **Three-layer search pattern for sessions** with synonym fallback.
+- **Concrete capture triggers** for memory and session notes (replacing
+  vague "non-trivial" language; the old fallback rule is retained).
+- **Citation discipline** — session notes link to prior memory and
+  session notes by relative path.
+- **Memory compression discipline** — propose consolidation before a
+  memory note exceeds ~40 lines.
+- **Hygiene section** — explicit list of content that does not belong
+  in committed notes.
+
+No frontmatter changes. No new file or directory layout. Existing notes
+remain valid.
 
 ## License
 

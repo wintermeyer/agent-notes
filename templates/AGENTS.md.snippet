@@ -1,9 +1,9 @@
-## Team Notes Protocol (agent-notes v1.0)
+## Team Notes Protocol (agent-notes v1.1)
 
-This project follows the [agent-notes v1.0 specification][spec]. The
+This project follows the [agent-notes v1.1 specification][spec]. The
 protocol below is normative for every agent session in this repository.
 
-[spec]: https://github.com/wintermeyer/agent-notes/blob/v1.0/SPEC.md
+[spec]: https://github.com/wintermeyer/agent-notes/blob/v1.1/SPEC.md
 
 ### Memory — bounded loading at session start
 
@@ -22,11 +22,18 @@ At the start of every session:
 
 ### Memory — when to write
 
-When you learn something during a session that a teammate's agent should
-also know — a non-obvious convention, a project decision, a gotcha that
-isn't visible from the code — write or update the relevant file under
-`.agents/notes/memory/` AND update `INDEX.md` in the same turn.
-Frontmatter:
+Write or update a memory note when ANY of these happen:
+
+- The user states a hard rule: *"we don't do X"*, *"always Y"*,
+  *"never Z"*.
+- You discover a project convention from the code that isn't obvious
+  from any single file.
+- You explain the same thing twice in two different sessions on this
+  project.
+- A teammate's session note reveals a convention worth lifting into
+  shared memory.
+
+Update `INDEX.md` in the same turn. Frontmatter:
 
 ```
 ---
@@ -41,6 +48,13 @@ updated: <YYYY-MM-DD>
 Mention the change at end of turn so the human can review before
 committing. Do not commit on the human's behalf.
 
+### Memory — keep notes short
+
+If updating a memory note would push it past ~40 lines, first propose
+a consolidation: collapse redundant rationale, keep one canonical
+example, move historical detail under a `## Notes` section. The lead
+20 lines are what teammates skim.
+
 ### INDEX tiering
 
 - **Tier 1** (≤50 entries): `- [<Name>](<file>) — <description>`
@@ -52,18 +66,36 @@ committing. Do not commit on the human's behalf.
 When count crosses a threshold during reconciliation, perform the tier
 transition in the same turn and mention it.
 
-### Sessions — never loaded at start
+### Sessions — bounded search on demand
 
-Session notes are NOT read at session start. Search them on demand
-against `.agents/notes/sessions/` when the user asks about prior work
-or when you're about to edit a file and want to check whether a recent
-session note discusses it.
+Session notes are NOT read at session start. When you need them, search
+in three passes (cheapest first):
+
+1. **Filename glance** — list files matching
+   `.agents/notes/sessions/*.md`. Timestamp + slug often answers
+   the question alone.
+2. **Frontmatter scan** — `Grep` (or equivalent) for the query against
+   the top of matching files (`files:` block, `# title` line).
+3. **Full read** — only on the 1–3 best matches.
+
+If a literal search returns zero matches and the topic is likely
+covered, retry with 2–3 variant phrasings before concluding nothing
+exists.
+
+Search session notes when:
+- The user asks about prior work in this area.
+- You're about to edit a file (search session notes for the file path).
+- You're about to make a decision a prior *Rationale* may have settled.
 
 ### Sessions — when to write
 
-After completing any non-trivial change — more than one file edited, OR
-more than ~20 lines changed, OR a non-obvious decision — write a
-session note before yielding control.
+Write a session note when ANY of these happen:
+
+- You rejected an approach and chose another.
+- A debugging path took more than two turns to resolve.
+- You read a memory note to make a decision (cite it).
+- You touched a file that has a prior session note (link to it).
+- More than one file edited, OR more than ~20 lines changed (fallback).
 
 Filename: `<UTC ISO timestamp>_<short-slug>.md` with dashes (not colons)
 in the time component, e.g. `2026-04-27T09-30-00Z_inbox-refactor.md`.
@@ -94,6 +126,31 @@ For commit ranges and changed files use `git` (cross-platform). Do NOT
 use `cat`, `ls`, `find`, or other shell-specific commands; use your own
 read/list/search primitives so the protocol works on macOS, Linux, and
 Windows alike.
+
+### Citing prior work
+
+Link to prior memory and session notes by relative path. For example:
+
+```
+The two-deploy migration pattern (memory:
+[`db_migration_workflow`](../memory/db_migration_workflow.md))
+was followed.
+```
+
+This makes the audit trail navigable in PRs and on github.com.
+
+### Hygiene — what not to commit
+
+Notes are committed to the repo. Do not include:
+
+- API keys, secrets, tokens.
+- Customer or user names not already public.
+- Full stack traces with local paths.
+- Ephemeral debugging IDs.
+- PII beyond what's already in the codebase.
+
+Redact before writing. Once committed, `git revert` does not erase
+content from history.
 
 ### Human direct edits
 
