@@ -19,7 +19,7 @@ the right directory.
 ### 2. AGENTS.md
 
 Fetch the snippet:
-`https://raw.githubusercontent.com/<org>/agent-notes/v1.0/templates/AGENTS.md.snippet`
+`https://raw.githubusercontent.com/wintermeyer/agent-notes/v1.0/templates/AGENTS.md.snippet`
 
 (If installing from a local checkout instead of the network, read
 `templates/AGENTS.md.snippet` from the local agent-notes repo.)

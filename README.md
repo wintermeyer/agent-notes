@@ -43,7 +43,7 @@ to the repository and making the agent maintain it.
 In your project, tell your agent:
 
 > Install agent-notes per
-> https://github.com/&lt;org&gt;/agent-notes/blob/v1.0/INSTALL.md
+> https://github.com/wintermeyer/agent-notes/blob/v1.0/INSTALL.md
 
 The agent fetches `INSTALL.md`, follows the steps (creates `CLAUDE.md`,
 appends a section to `AGENTS.md`, creates `.agents/notes/`, seeds
